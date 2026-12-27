@@ -19,7 +19,23 @@ figure{margin:16px 0}img{max-width:100%;background:#fff;border-radius:8px}figcap
 :target,.hit{background:var(--card);scroll-margin-top:64px}section:target{background:none}
 footer{display:flex;justify-content:space-between;gap:16px;margin-top:32px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
 #results a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}#results small{display:block;color:var(--mut)}
+#gate{position:fixed;inset:0;z-index:9;background:var(--bg);text-align:center;padding:25vh 16px}
+#gate input{display:block;margin:12px auto;width:100%;max-width:260px}
 </style></head><body>
+<form id="gate">
+<h2>DM only. Players, turn back.</h2>
+<p>Everything past here is spoilers.</p>
+<input type="password" autocomplete="off" placeholder="Password"><button>Unlock</button>
+<p id="nope" hidden>Wrong password.</p>
+</form>
+<script>
+(()=>{const g=document.getElementById('gate');
+  try{if(localStorage.getItem('trumspire-unlocked')==='1'){g.remove();return}}catch(e){}
+  g.onsubmit=e=>{e.preventDefault();const i=g.querySelector('input');
+    if(i.value!=='vkbv'){document.getElementById('nope').hidden=false;i.value='';return}
+    try{localStorage.setItem('trumspire-unlocked','1')}catch(e){}
+    g.remove()}})();
+</script>
 <header><button id="menu">☰</button><input id="q" type="search" placeholder="Search the campaign"></header>
 <nav>
 {{NAV}}
