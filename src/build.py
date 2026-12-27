@@ -36,6 +36,8 @@ for el in soup.contents:
     elif cur: cur['nodes'].append(el)
 byid = {p['id']: p for p in pages}
 
+for p in pages:
+    p['nodes'] = [n for n in p['nodes'] if not re.match(r'(Vampire Spawn|Minotaur Skeleton|Skeleton|Shadow) \(CR|(Multiattack: two Claws|Gore:|Shortsword or|Draining Swipe)', n.get_text().strip())]
 MAPS = {'late-shift': ('late-shift-floor-40-15-min','Late shift map, floor 40'),
   'call-centre': ('call-centre-floor-44-40-min','Call centre map, floor 44'),
   'canteen': ('staff-canteen-floor-50-40-min','Canteen map, floor 50'),
@@ -75,8 +77,8 @@ TERMS = {
  r'gift shop|Gift shop|reward tokens': at('gift-shop-floor-57'), r'Gravesend': 's2-gravesend-office',
  r'Ashcombe|Death Knight': at('session-3-management-level-12'), r'Trum': at('final-boss-donahew-trum'),
  r'cornerstone': at('final-boss-donahew-trum','The cornerstone (DM only)'), r'Anchors?\b': at('anchors-altars-and-clues','Anchors'),
- r'[Rr]itual|[Ff]ocus(?:es)?': at('the-ritual-the-final-merger'), r'Vampire Spawn': at('hotel-nest-30-min','Vampire Spawn'),
- r'Minotaur Skeletons?': at('loading-dock-30-min','Minotaur Skeleton'), r'Shadows?\b': at('basement-levels-30-min','Shadow'),
+ r'[Rr]itual|[Ff]ocus(?:es)?': at('the-ritual-the-final-merger'), r'Vampire Spawn': 'hotel-nest-30-min--sb-vampire-spawn',
+ r'Minotaur Skeletons?': 'loading-dock-30-min--sb-minotaur-skeleton', r'Shadows?\b': 'basement-levels-30-min--sb-shadow',
  r'Dispel Magic|Revivify|Potion of \w+(?: Healing)?|Flame Tongue|Mizzium Apparatus|Necklace of Fireballs|Decanter of Endless Water|Immovable Rod|Driftglobe': 'gift-shop-tokens',
  r'Cloak of Protection|Periapt of Wound Closure|Gem of Seeing|Wand of Binding|Ioun Stone[\w ]*|Ring of Spell Storing|Chime of Opening': 'boss-loot-1', r'Kell': 's2-hr-exit',
 }
@@ -98,6 +100,9 @@ def link(p):
             if out:
                 out.append(NavigableString(text[pos:])); s.replace_with(*out)
 for p in pages: link(p)
+sb = importlib.util.module_from_spec(spec_sb := importlib.util.spec_from_file_location('statblocks', ROOT/'src/statblocks.py')); spec_sb.loader.exec_module(sb)
+for pid in sb.ON:
+    if pid not in byid: raise SystemExit('unknown page '+pid)
 
 nav, body, last = [], [], None
 for i,p in enumerate(pages):
@@ -113,7 +118,7 @@ for i,p in enumerate(pages):
     prev = f'<a href="#{pages[i-1]["id"]}">← {pages[i-1]["title"]}</a>' if i else '<span></span>'
     nxt = f'<a href="#{pages[i+1]["id"]}">{pages[i+1]["title"]} →</a>' if i+1<len(pages) else '<span></span>'
     crumb = f'<p class="crumb">{p["group"]}</p>' if p['level']==3 else ''
-    body.append(f'<section id="{p["id"]}">{crumb}<h2>{p["title"]}</h2>{inner}{subs}<footer>{prev}{nxt}</footer></section>')
+    body.append(f'<section id="{p["id"]}">{crumb}<h2>{p["title"]}</h2>{inner}{sb.for_page(p["id"])}{subs}<footer>{prev}{nxt}</footer></section>')
 tpl = (ROOT/'src/template.html').read_text()
 (ROOT/'docs/index.html').write_text(tpl.replace('{{NAV}}','\n'.join(nav)).replace('{{BODY}}','\n'.join(body)))
 print(len(pages),'pages; links:',sum(str(b).count('href="#') for b in body))

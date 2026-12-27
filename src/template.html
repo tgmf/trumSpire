@@ -13,7 +13,8 @@ main{margin-left:280px;padding:8px 24px 60px;max-width:1100px}
 @media(max-width:800px){nav{display:none;right:0;width:auto;z-index:1}body.open nav{display:block}main{margin:0;padding:8px 16px 60px}}
 @media(min-width:801px){#menu{display:none}}
 section,#results{display:none}section.on{display:block}
-h4{margin:24px 0 8px;scroll-margin-top:64px}.crumb{margin:12px 0 0;color:var(--mut);font-size:13px}h2{line-height:1.25}
+h4{margin:24px 0 8px;scroll-margin-top:64px}details.sb{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:0 12px}details.sb summary{cursor:pointer;padding:10px 0}summary span{color:var(--mut);font-size:14px}.sb p{margin:6px 0}.sb h5{margin:12px 0 4px;font-size:15px;border-bottom:1px solid var(--line)}.src{color:var(--mut);font-size:12px}
+.crumb{margin:12px 0 0;color:var(--mut);font-size:13px}h2{line-height:1.25}
 .t{overflow-x:auto}table{border-collapse:collapse;min-width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;min-width:90px}th{background:var(--card)}td p,th p{margin:0}
 figure{margin:16px 0}img{max-width:100%;background:#fff;border-radius:8px}figcaption{color:var(--mut);font-size:13px}
 :target,.hit{background:var(--card);scroll-margin-top:64px}section:target{background:none}
@@ -43,6 +44,7 @@ footer{display:flex;justify-content:space-between;gap:16px;margin-top:32px;borde
 </nav>
 <main><div id="results"></div>
 {{BODY}}
+<p class="src">Includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">dndbeyond.com/srd</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode">CC BY 4.0</a>. Layout changed.</p>
 </main>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
@@ -53,6 +55,7 @@ function show(){
   all('section').forEach(s=>s.classList.toggle('on',s===sec));
   all('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+sec.id));
   document.body.classList.remove('open');$('#results').style.display='none';$('#q').value='';
+  for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
   requestAnimationFrame(()=>el===sec?scrollTo(0,0):el.scrollIntoView());
 }
 addEventListener('hashchange',show);show();
