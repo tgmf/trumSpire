@@ -8,6 +8,18 @@ for s in soup.select('[data-atom="mention"]'): s.string = 'Tagir'
 # unaccepted suggestions are not part of the doc
 for s in soup.select('ins'): s.decompose()
 
+# session 2 drafts slot in next to their sections; rewards become one page
+import importlib.util
+spec = importlib.util.spec_from_file_location('drafts', ROOT/'src/drafts.py'); drafts = importlib.util.module_from_spec(spec); spec.loader.exec_module(drafts)
+for before, html in (('gift-shop-floor-57', drafts.MAINS), ('rewards-and-items', drafts.FILLERS)):
+    mark = soup.find(id=before)
+    for el in list(BeautifulSoup(html, 'html.parser').contents): mark.insert_before(el)
+for h in soup.find(id='rewards-and-items').find_next_siblings('h3'): h.name = 'h4'
+# the title block (date and author) is not worth a page
+h1 = soup.find('h1')
+while h1.next_sibling is not None and getattr(h1.next_sibling, 'name', None) != 'h2': h1.next_sibling.extract()
+h1.decompose()
+
 def slug(t): return re.sub(r'[^a-z0-9]+', '-', t.lower()).strip('-')
 def clean(t): return re.sub(r'\s*\([^)]*(min|floor|level|token|Favour)[^)]*\)', '', t).strip()
 
@@ -18,8 +30,8 @@ for el in soup.contents:
     if el.name in ('h1','h2','h3'):
         t = el.get_text()
         if el.name != 'h3': group = clean(t) if el.name == 'h2' else ''
-        title = 'Overview' if el.name == 'h1' else t
-        cur = {'id': 'overview' if el.name=='h1' else el['id'], 'title': title, 'level': 1 if el.name=='h1' else int(el.name[1]), 'group': group, 'nodes': []}
+        title = t
+        cur = {'id': el['id'], 'title': title, 'level': int(el.name[1]), 'group': group, 'nodes': []}
         pages.append(cur)
     elif cur: cur['nodes'].append(el)
 byid = {p['id']: p for p in pages}
@@ -29,6 +41,8 @@ MAPS = {'late-shift': ('late-shift-floor-40-15-min','Late shift map, floor 40'),
   'canteen': ('staff-canteen-floor-50-40-min','Canteen map, floor 50'),
   'hotel-nest': ('hotel-nest-30-min','Hotel nest map'), 'loading-dock': ('loading-dock-30-min','Loading dock map'),
   'lift-shaft': ('lift-shaft-25-min','Lift shaft map, side view'), 'basement': ('basement-levels-30-min','Basement map')}
+for n, cap in [('checkpoint','Security checkpoint'),('command-centre','Command centre'),('gravesend-office','Gravesend’s office'),('hr-exit','HR exit interviews'),('trading-floor','Trading floor'),('snipers','Atrium snipers'),('stairwell','Stairwell, side view')]:
+    MAPS['s2-'+n] = ('s2-'+n, cap+' draft map')
 for name,(pid,cap) in MAPS.items():
     fig = BeautifulSoup(f'<figure><a href="img/{name}.png" target="_blank"><img src="img/{name}.png" alt="{cap}" loading="lazy"></a><figcaption>{cap} (tap to enlarge)</figcaption></figure>','html.parser').figure
     nodes = byid[pid]['nodes']
@@ -58,17 +72,18 @@ TERMS = {
  r'[Kk]eycards?|hotel master key': at('tower-environment','Keycards'), r'Skipped bosses': at('skipped-bosses'),
  r'late shift': at('late-shift-floor-40-15-min'), r'call[- ]centre': at('call-centre-floor-44-40-min'),
  r'canteen|head chef': at('staff-canteen-floor-50-40-min'), r'The Floor|Haunting Revenant': at('seal-boss-the-floor-floor-56-60-min'),
- r'gift shop|Gift shop|reward tokens': at('gift-shop-floor-57'), r'Gravesend': at('session-2-corporate-terrorists-level-12'),
+ r'gift shop|Gift shop|reward tokens': at('gift-shop-floor-57'), r'Gravesend': 's2-gravesend-office',
  r'Ashcombe|Death Knight': at('session-3-management-level-12'), r'Trum': at('final-boss-donahew-trum'),
  r'cornerstone': at('final-boss-donahew-trum','The cornerstone (DM only)'), r'Anchors?\b': at('anchors-altars-and-clues','Anchors'),
  r'[Rr]itual|[Ff]ocus(?:es)?': at('the-ritual-the-final-merger'), r'Vampire Spawn': at('hotel-nest-30-min','Vampire Spawn'),
  r'Minotaur Skeletons?': at('loading-dock-30-min','Minotaur Skeleton'), r'Shadows?\b': at('basement-levels-30-min','Shadow'),
- r'Dispel Magic|Revivify|Potion of \w+(?: Healing)?|Flame Tongue|Mizzium Apparatus|Necklace of Fireballs|Decanter of Endless Water|Immovable Rod|Driftglobe': at('gift-shop-tokens'),
- r'Cloak of Protection|Periapt of Wound Closure|Gem of Seeing|Wand of Binding|Ioun Stone[\w ]*|Ring of Spell Storing|Chime of Opening': at('boss-loot-1'),
+ r'Dispel Magic|Revivify|Potion of \w+(?: Healing)?|Flame Tongue|Mizzium Apparatus|Necklace of Fireballs|Decanter of Endless Water|Immovable Rod|Driftglobe': 'gift-shop-tokens',
+ r'Cloak of Protection|Periapt of Wound Closure|Gem of Seeing|Wand of Binding|Ioun Stone[\w ]*|Ring of Spell Storing|Chime of Opening': 'boss-loot-1', r'Kell': 's2-hr-exit',
 }
 pat = re.compile('|'.join(f'(?P<t{i}>(?<![\\w])(?:{k})(?![\\w]))' for i,k in enumerate(TERMS)))
 targets = list(TERMS.values())
-page_of = lambda a: a.split('--')[0]
+owner = {e['id']: p['id'] for p in pages for n in p['nodes'] for e in [n, *n.find_all(True)] if e.get('id')}
+page_of = lambda a: owner.get(a, a.split('--')[0])
 def link(p):
     seen = set()
     for n in p['nodes']:
