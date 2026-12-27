@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>TrumSpire — DM reference</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1b18;--mut:#6d675e;--line:#ddd7cc;--acc:#9b2c1f;--card:#f1ede5}
+@media(prefers-color-scheme:dark){:root{--bg:#161412;--fg:#ece7df;--mut:#9d968a;--line:#35312b;--acc:#ff8a75;--card:#221f1b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif}
+a{color:var(--acc)}header{position:sticky;top:0;z-index:2;display:flex;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}input{flex:1;min-width:0}
+nav{position:fixed;top:53px;bottom:0;left:0;width:280px;overflow:auto;padding:8px 12px 40px;background:var(--bg);border-right:1px solid var(--line)}
+nav a{display:block;padding:5px 0;color:var(--fg);text-decoration:none}nav .l2{font-weight:600;margin-top:8px}nav .l3{padding-left:14px;color:var(--mut)}nav a.on{color:var(--acc)}
+main{margin-left:280px;padding:8px 24px 60px;max-width:1100px}
+@media(max-width:800px){nav{display:none;right:0;width:auto;z-index:1}body.open nav{display:block}main{margin:0;padding:8px 16px 60px}}
+@media(min-width:801px){#menu{display:none}}
+section,#results{display:none}section.on{display:block}
+.crumb{margin:12px 0 0;color:var(--mut);font-size:13px}h2{line-height:1.25}
+.t{overflow-x:auto}table{border-collapse:collapse;min-width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;min-width:90px}th{background:var(--card)}td p,th p{margin:0}
+figure{margin:16px 0}img{max-width:100%;background:#fff;border-radius:8px}figcaption{color:var(--mut);font-size:13px}
+:target,.hit{background:var(--card);scroll-margin-top:64px}section:target{background:none}
+footer{display:flex;justify-content:space-between;gap:16px;margin-top:32px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+#results a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}#results small{display:block;color:var(--mut)}
+</style></head><body>
+<header><button id="menu">☰</button><input id="q" type="search" placeholder="Search the campaign"></header>
+<nav>
+{{NAV}}
+</nav>
+<main><div id="results"></div>
+{{BODY}}
+</main>
+<script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+function show(){
+  const id=decodeURIComponent(location.hash.slice(1))||'overview';
+  let el=document.getElementById(id)||document.getElementById('overview');
+  const sec=el.closest('section');
+  all('section').forEach(s=>s.classList.toggle('on',s===sec));
+  all('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+sec.id));
+  document.body.classList.remove('open');$('#results').style.display='none';$('#q').value='';
+  requestAnimationFrame(()=>el===sec?scrollTo(0,0):el.scrollIntoView());
+}
+addEventListener('hashchange',show);show();
+$('#menu').onclick=()=>document.body.classList.toggle('open');
+const index=all('section').flatMap(s=>[...s.querySelectorAll('p,li,tr')].filter(e=>!e.closest('footer')&&!(e.tagName==='P'&&e.closest('li,td,th'))).map(e=>({s,e,t:e.textContent})));
+$('#q').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase(),r=$('#results');
+  if(q.length<2){show0();return}
+  document.body.classList.remove('open');all('section').forEach(s=>s.classList.remove('on'));r.style.display='block';r.textContent='';
+  const hits=index.filter(x=>x.t.toLowerCase().includes(q)).slice(0,60);
+  if(!hits.length)r.textContent='Nothing found.';
+  hits.forEach((x,i)=>{if(!x.e.id)x.e.id='s'+index.indexOf(x);const a=document.createElement('a'),b=document.createElement('small');
+    const k=x.t.toLowerCase().indexOf(q);a.href='#'+x.e.id;b.textContent=x.s.querySelector('h2').textContent;
+    a.append(b,(k>50?'…':'')+x.t.slice(Math.max(0,k-50),k+90));a.onclick=()=>{if(location.hash===a.hash)show()};r.append(a)});
+};
+function show0(){const h=location.hash,el=document.getElementById(h.slice(1))||document.getElementById('overview');$('#results').style.display='none';el.closest('section').classList.add('on')}
+</script></body></html>
