@@ -47,7 +47,7 @@ if shown != set(MAPS.values()): raise SystemExit(f'maps not placed: {set(MAPS.va
 for p in pages:
     drop = False; keep = []
     for n in p['nodes']:
-        if re.match(r'(Revenant|Wight|Death Knight Aspirant|Gravesend \(Mummy Lord\)|Mummy):', n.get_text().strip()) and n.name=='p': drop = True; continue
+        if re.match(r'(Revenant|Wight|Death Knight Aspirant|Gravesend, Mummy Lord|Mummy|Kell, Wraith|Banshee|Specter|Death Tyrant) \(CR', n.get_text().strip()) and n.name=='p': drop = True; continue
         if drop and n.name=='ul': drop = False; continue
         drop = False; keep.append(n)
     p['nodes'] = keep
