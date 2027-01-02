@@ -158,9 +158,9 @@ ON = {
  'call-centre-floor-44-40-min': ['Zombie', 'Ghoul', 'Ghast', 'Wight'],
  'staff-canteen-floor-50-40-min': ['Ghoul', 'Ghast', 'Ogre Zombie', 'Wight'],
  'seal-boss-the-floor-floor-56-60-min': ['Haunting Revenant', 'Wight', 'Zombie'],
- 's2-checkpoint': ['Revenant', 'Wight'],
- 's2-command-centre': ['Death Knight Aspirant', 'Wight'],
- 's2-gravesend-office': ['Mummy Lord', 'Mummy'],
+ 'security-checkpoint-floor-68-lift-route': ['Revenant', 'Wight'],
+ 'command-centre-floor-68': ['Death Knight Aspirant', 'Wight'],
+ 'seal-boss-gravesend-floor-97': ['Mummy Lord', 'Mummy'],
  'session-3-management-level-12': ['Flameskull', 'Revenant', 'Demilich', 'Death Knight', 'Wight', 'Skull Lord'],
  'final-boss-donahew-trum': ['Lich'],
  'tower-actions': ['Specter', 'Zombie'],
@@ -170,10 +170,9 @@ ON = {
  'loading-dock-30-min': ['Minotaur Skeleton', 'Skeleton'],
  'lift-shaft-25-min': ['Vampire Spawn'],
  'basement-levels-30-min': ['Shadow'],
- 's2-hr-exit': ['Wraith', 'Banshee', 'Specter'],
- 's2-trading-floor': ['Death Tyrant'],
- 's2-snipers': ['Revenant'],
- 's2-stairwell': ['Specter'],
+ 'hr-exit-interviews-session-2-45-min': ['Wraith', 'Banshee', 'Specter'],
+ 'trading-floor-the-eye-session-2-60-min': ['Death Tyrant'],
+ 'atrium-snipers-session-2-20-min': ['Revenant'],
 }
 
 def render(page, name, data):

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build docs/index.html from src/doc.html (an HTML export of the campaign doc)."""
-import re, pathlib
+import re, pathlib, importlib.util
 from bs4 import BeautifulSoup, NavigableString, Tag
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 soup = BeautifulSoup((ROOT/'src/doc.html').read_text(), 'html.parser')
@@ -8,12 +8,6 @@ for s in soup.select('[data-atom="mention"]'): s.string = 'Tagir'
 # unaccepted suggestions are not part of the doc
 for s in soup.select('ins'): s.decompose()
 
-# session 2 drafts slot in next to their sections; rewards become one page
-import importlib.util
-spec = importlib.util.spec_from_file_location('drafts', ROOT/'src/drafts.py'); drafts = importlib.util.module_from_spec(spec); spec.loader.exec_module(drafts)
-for before, html in (('gift-shop-floor-57', drafts.MAINS), ('rewards-and-items', drafts.FILLERS)):
-    mark = soup.find(id=before)
-    for el in list(BeautifulSoup(html, 'html.parser').contents): mark.insert_before(el)
 for h in soup.find(id='rewards-and-items').find_next_siblings('h3'): h.name = 'h4'
 # the title block (date and author) is not worth a page
 h1 = soup.find('h1')
@@ -38,18 +32,25 @@ byid = {p['id']: p for p in pages}
 
 for p in pages:
     p['nodes'] = [n for n in p['nodes'] if not re.match(r'(Vampire Spawn|Minotaur Skeleton|Skeleton|Shadow) \(CR|(Multiattack: two Claws|Gore:|Shortsword or|Draining Swipe)', n.get_text().strip())]
-MAPS = {'late-shift': ('late-shift-floor-40-15-min','Late shift map, floor 40'),
-  'call-centre': ('call-centre-floor-44-40-min','Call centre map, floor 44'),
-  'canteen': ('staff-canteen-floor-50-40-min','Canteen map, floor 50'),
-  'hotel-nest': ('hotel-nest-30-min','Hotel nest map'), 'loading-dock': ('loading-dock-30-min','Loading dock map'),
-  'lift-shaft': ('lift-shaft-25-min','Lift shaft map, side view'), 'basement': ('basement-levels-30-min','Basement map')}
-for n, cap in [('checkpoint','Security checkpoint'),('command-centre','Command centre'),('gravesend-office','Gravesend’s office'),('hr-exit','HR exit interviews'),('trading-floor','Trading floor'),('snipers','Atrium snipers'),('stairwell','Stairwell, side view')]:
-    MAPS['s2-'+n] = ('s2-'+n, cap+' draft map')
-for name,(pid,cap) in MAPS.items():
-    fig = BeautifulSoup(f'<figure><a href="img/{name}.png" target="_blank"><img src="img/{name}.png" alt="{cap}" loading="lazy"></a><figcaption>{cap} (tap to enlarge)</figcaption></figure>','html.parser').figure
-    nodes = byid[pid]['nodes']
-    nodes.insert(min(3, len(nodes)), fig)
-
+MAPS = {'late shift map':'late-shift', 'call centre map':'call-centre', 'canteen map':'canteen', 'hotel nest map':'hotel-nest',
+  'loading dock map':'loading-dock', 'lift shaft map':'lift-shaft', 'car park map':'basement', 'floor 68 map':'floor-68',
+  'Gravesend office map':'s2-gravesend-office', 'HR exit interviews map':'s2-hr-exit'}
+shown = set()
+for p in pages:
+    for n in p['nodes']:
+        if n.name != 'figure': continue
+        cap = n.figcaption.get_text(); name = next(v for k,v in MAPS.items() if cap.startswith(k)); shown.add(name)
+        n.clear(); n.attrs = {}
+        n.append(BeautifulSoup(f'<a href="img/{name}.png" target="_blank"><img src="img/{name}.png" alt="{cap}" loading="lazy"></a><figcaption>{cap} (tap to enlarge)</figcaption>','html.parser'))
+if shown != set(MAPS.values()): raise SystemExit(f'maps not placed: {set(MAPS.values())-shown}')
+# session 2 monsters get the full expandable block instead of the short one in the doc
+for p in pages:
+    drop = False; keep = []
+    for n in p['nodes']:
+        if re.match(r'(Revenant|Wight|Death Knight Aspirant|Gravesend \(Mummy Lord\)|Mummy):', n.get_text().strip()) and n.name=='p': drop = True; continue
+        if drop and n.name=='ul': drop = False; continue
+        drop = False; keep.append(n)
+    p['nodes'] = keep
 # anchors for bold lead-ins, so links can land on the exact entry
 anchors, used = {}, set()
 for p in pages:
@@ -74,13 +75,13 @@ TERMS = {
  r'[Kk]eycards?|hotel master key': at('tower-environment','Keycards'), r'Skipped bosses': at('skipped-bosses'),
  r'late shift': at('late-shift-floor-40-15-min'), r'call[- ]centre': at('call-centre-floor-44-40-min'),
  r'canteen|head chef': at('staff-canteen-floor-50-40-min'), r'The Floor|Haunting Revenant': at('seal-boss-the-floor-floor-56-60-min'),
- r'gift shop|Gift shop|reward tokens': at('gift-shop-floor-57'), r'Gravesend': 's2-gravesend-office',
+ r'gift shop|Gift shop|reward tokens': at('gift-shop-floor-57'), r'Gravesend': 'seal-boss-gravesend-floor-97',
  r'Ashcombe|Death Knight': at('session-3-management-level-12'), r'Trum': at('final-boss-donahew-trum'),
  r'cornerstone': at('final-boss-donahew-trum','The cornerstone (DM only)'), r'Anchors?\b': at('anchors-altars-and-clues','Anchors'),
  r'[Rr]itual|[Ff]ocus(?:es)?': at('the-ritual-the-final-merger'), r'Vampire Spawn': 'hotel-nest-30-min--sb-vampire-spawn',
  r'Minotaur Skeletons?': 'loading-dock-30-min--sb-minotaur-skeleton', r'Shadows?\b': 'basement-levels-30-min--sb-shadow',
  r'Dispel Magic|Revivify|Potion of \w+(?: Healing)?|Flame Tongue|Mizzium Apparatus|Necklace of Fireballs|Decanter of Endless Water|Immovable Rod|Driftglobe': 'gift-shop-tokens',
- r'Cloak of Protection|Periapt of Wound Closure|Gem of Seeing|Wand of Binding|Ioun Stone[\w ]*|Ring of Spell Storing|Chime of Opening': 'boss-loot-1', r'Kell': 's2-hr-exit',
+ r'Cloak of Protection|Periapt of Wound Closure|Gem of Seeing|Wand of Binding|Ioun Stone[\w ]*|Ring of Spell Storing|Chime of Opening': 'boss-loot-1', r'Kell': 'hr-exit-interviews-session-2-45-min',
 }
 pat = re.compile('|'.join(f'(?P<t{i}>(?<![\\w])(?:{k})(?![\\w]))' for i,k in enumerate(TERMS)))
 targets = list(TERMS.values())
