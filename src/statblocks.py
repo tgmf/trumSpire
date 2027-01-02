@@ -159,7 +159,7 @@ ON = {
  'staff-canteen-floor-50-40-min': ['Ghoul', 'Ghast', 'Ogre Zombie', 'Wight'],
  'seal-boss-the-floor-floor-56-60-min': ['Haunting Revenant', 'Wight', 'Zombie'],
  'floor-68-checkpoint-and-command-centre': ['Revenant', 'Wight', 'Death Knight Aspirant'],
- 'seal-boss-gravesend-floor-97': ['Mummy Lord', 'Mummy'],
+ 'seal-boss-gravesend-floor-97': ['Mummy Lord', 'Mummy', 'Ghoul', 'Zombie'],
  'session-3-management-level-12': ['Flameskull', 'Revenant', 'Demilich', 'Death Knight', 'Wight', 'Skull Lord'],
  'final-boss-donahew-trum': ['Lich'],
  'tower-actions': ['Specter', 'Zombie'],
